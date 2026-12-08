@@ -218,7 +218,8 @@ ls /sys/class/ieee80211/           # phy0 phy1
    провайдера, **Save**, потім **Save & Apply**.
 
 Детальна версія з перекладом кожного пункту меню:
-[docs/first-setup.uk.md](docs/first-setup.uk.md).
+[docs/first-setup.uk.md](docs/first-setup.uk.md). Хронологія нашого встановлення з результатами кожного кроку:
+[docs/install-log.md](docs/install-log.md); файли прошивки й контрольні суми: [docs/firmware.md](docs/firmware.md).
 
 ## 9. Wi-Fi, країна і потужність
 

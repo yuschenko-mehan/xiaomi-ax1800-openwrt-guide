@@ -218,7 +218,8 @@ Open `http://192.168.31.1`, user `root`, empty password.
    the ISP login, **Save**, then **Save & Apply**.
 
 A step-by-step version with every menu item translated into Ukrainian is in
-[docs/first-setup.uk.md](docs/first-setup.uk.md).
+[docs/first-setup.uk.md](docs/first-setup.uk.md). Our own install, step by step with results, is in
+[docs/install-log.md](docs/install-log.md); firmware files and checksums are in [docs/firmware.md](docs/firmware.md).
 
 ## 9. Wi-Fi, country and transmit power
 
