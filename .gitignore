@@ -1,0 +1,7 @@
+# Never commit router backups or firmware images: ART/bdata are unique to each unit
+*.bin
+*.ubi
+*.itb
+router-backup*/
+backups/
+nvram_show.txt
