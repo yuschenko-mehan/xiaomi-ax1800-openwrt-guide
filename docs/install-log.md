@@ -17,10 +17,13 @@ removed. Запис того, що реально відбувалося на н
 | 10 | Reboot / перезавантаження | router "missing" for ~15 min: laptop Ethernet had static `192.168.1.25` / на ноуті була статична IP |
 | 11 | `netsh interface ip set address "Ethernet" dhcp` | `192.168.31.1` reachable; `ubi.mtd=rootfs`, bootcount confirmed, phy0/phy1 present |
 | 12 | Setup / налаштування | timezone, Wi-Fi (WPA2/WPA3), admin password typed by the owner, country, netwd watchdog installed and running |
+| 13 | WAN: no address / немає адреси | ISP had bound the old MAC; after the ISP registered the new WAN MAC, internet works / провайдер зареєстрував новий MAC, інтернет працює ([wan-fix](wan-fix.md)) |
+| 14 | OpenWrt into slot B too / і в слот B | `scripts/slotb.sh`: all three UBI volumes written to mtd13, settings copied, flags unchanged / записано, налаштування скопійовано |
 
 Lessons / Висновки:
 1. Always check the active slot; the port's default (stock in A) was wrong for this unit.
    Завжди перевіряйте активний слот: припущення порту (сток у A) для цього роутера було хибним.
 2. Use paramiko 3.x with stock Dropbear. Для стокового Dropbear потрібна paramiko 3.x.
 3. Before rebooting into OpenWrt, use a cable and DHCP on the computer.
+4. If WAN gets no address, ask the ISP about the MAC first. Якщо WAN без адреси, спершу питайте провайдера про MAC.
    Перед перезавантаженням в OpenWrt під'єднайтеся кабелем, а на комп'ютері ввімкніть DHCP.

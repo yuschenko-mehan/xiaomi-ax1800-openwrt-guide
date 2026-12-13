@@ -11,6 +11,8 @@
 - [`scripts/flash_openwrt.py`](scripts/flash_openwrt.py) робить бекап критичних розділів,
   сам визначає, з якого слота працює сток, і по SSH записує OpenWrt **в інший** слот,
   перевіряючи все на кожному кроці. Працює на Windows, Linux і macOS.
+- [`firmware/`](firmware/) містить саме ті образи OpenWrt, які ми встановили (реліз порту без змін, з контрольними сумами й посиланням на вихідний код).
+- [`scripts/slotb.sh`](scripts/slotb.sh) за бажанням записує OpenWrt і в другий слот та копіює туди ваші налаштування.
 - [`netwd/`](netwd/) це маленький вотчдог інтернету для роутера. Коли зв'язок зникає, він
   перепідіймає WAN, а як крайній захід один раз перезавантажує роутер.
 
@@ -38,6 +40,7 @@
 8. [Перше налаштування в LuCI](#8-перше-налаштування-в-luci)
 9. [Wi-Fi, країна і потужність](#9-wi-fi-країна-і-потужність)
 10. [Вотчдог інтернету (netwd)](#10-вотчдог-інтернету-netwd)
+    - [Необов'язково: OpenWrt в обох слотах](#10a-необовязково-openwrt-в-обох-слотах)
 11. [Відкат, оновлення, відновлення](#11-відкат-оновлення-відновлення)
 12. [Типові проблеми](#12-типові-проблеми)
 13. [Подяки й ліцензія](#13-подяки-й-ліцензія)
@@ -51,7 +54,7 @@
 | Комп'ютер з Ethernet-портом і кабель | Ми робили на Windows 10/11; Linux і macOS так само. |
 | Python 3 | Для xmir-patcher і `flash_openwrt.py`. |
 | [xmir-patcher](https://github.com/openwrt-xiaomi/xmir-patcher) | Відкриває SSH на стоку і робить повний бекап. |
-| Файли релізу [порту AX1800](https://github.com/Alle4you/openwrt-xiaomi-ax3000-ra80-ax1800-rm1800/releases) | `openwrt-qualcommax-ipq60xx-xiaomi_ax1800-squashfs-factory.ubi` і `sha256sums`. Ми брали реліз `v25.12.6-1`. |
+| Образ прошивки | У теці [`firmware/`](firmware/) цього репозиторію (реліз `v25.12.6-1` [порту AX1800](https://github.com/Alle4you/openwrt-xiaomi-ax3000-ra80-ax1800-rm1800/releases), без змін, з `SHA256SUMS`) або новіший у порту. |
 | Бажано: USB-UART адаптер на **1,8 В** | Для самого встановлення не потрібен, але це єдиний шлях назад, якщо роутер не завантажиться. |
 
 ## 2. SSH і бекап (xmir-patcher)
@@ -215,7 +218,8 @@ ls /sys/class/ieee80211/           # phy0 phy1
 2. **System → System → Timezone** (Часовий пояс): `Europe/Kyiv` або ваш.
 3. **Інтернет:** кабель провайдера в порт **WAN**. За замовчуванням WAN отримує адресу по
    DHCP. Для PPPoE: **Network → Interfaces → wan → Edit → Protocol: PPPoE**, логін і пароль
-   провайдера, **Save**, потім **Save & Apply**.
+   провайдера, **Save**, потім **Save & Apply**. Якщо WAN не отримує адресу, див.
+   [docs/wan-fix.md](docs/wan-fix.md): у нас провайдеру довелося зареєструвати новий MAC.
 
 Детальна версія з перекладом кожного пункту меню:
 [docs/first-setup.uk.md](docs/first-setup.uk.md). Хронологія нашого встановлення з результатами кожного кроку:
@@ -294,6 +298,22 @@ sed -i '/netwd/d' /etc/crontabs/root; /etc/init.d/cron restart
 killall netwd-aarch64 netwd-armv7; rm -rf /data/netwd; sed -i '\#/data/netwd/#d' /etc/sysupgrade.conf
 ```
 
+## 10a. Необов'язково: OpenWrt в обох слотах
+
+Пізніше ми записали OpenWrt і в другий слот замість стоку, щоб і аварійне завантаження теж
+потрапляло в OpenWrt. **Ціна:** стоку на роутері більше немає (він є лише в бекапі xmir-patcher), а
+налаштування в кожному слоті далі окремі. [`scripts/slotb.sh`](scripts/slotb.sh) робить це з
+OpenWrt, що працює зі слота A: перевіряє слот, що mtd13 вільний і суму образу, зберігає налаштування
+через `sysupgrade -b`, пише mtd13 через `ubiformat` і кладе налаштування в `rootfs_data` нового слота
+як `sysupgrade.tgz`, тож вони відновлюються при його першому старті. Прапорці завантаження не змінюються.
+
+```sh
+scp -O firmware/openwrt-qualcommax-ipq60xx-xiaomi_ax1800-squashfs-factory.ubi root@192.168.31.1:/tmp/factory.ubi
+ssh root@192.168.31.1 "sh -s" < scripts/slotb.sh
+```
+
+Якщо на вашому роутері OpenWrt працює зі слота B, скрипт зупиниться; поміняйте в ньому mtd12/mtd13 і `rootfs`/`rootfs_1`.
+
 ## 11. Відкат, оновлення, відновлення
 
 - **Повернення на сток:** стокова прошивка лишилася в іншому слоті. Направте на неї
@@ -325,12 +345,14 @@ killall netwd-aarch64 netwd-armv7; rm -rf /data/netwd; sed -i '\#/data/netwd/#d'
 | `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED` | Нормально після прошивки. `ssh-keygen -R 192.168.31.1`. |
 | Wi-Fi зник після зміни країни | У **Network → Wireless** перевірте, що обидва радіо й мережі увімкнені, а вибраний канал дозволений для нової країни (інакше виберіть інший або *auto*). Причину покаже `logread \| grep -iE 'hostapd\|ath11k'`. |
 | Помилки бекапу mtd18/mtd19 у xmir-patcher | Нешкідливо: це томи UBI всередині інших розділів. |
+| Немає інтернету на WAN, а Wi-Fi і LAN працюють | Провайдер прив'язаний до старого MAC. Зареєструйте новий MAC WAN у провайдера або поставте старий; див. [docs/wan-fix.md](docs/wan-fix.md). |
 
 ## 13. Подяки й ліцензія
 
 - OpenWrt-порт: [Alle4you/openwrt-xiaomi-ax3000-ra80-ax1800-rm1800](https://github.com/Alle4you/openwrt-xiaomi-ax3000-ra80-ax1800-rm1800) (GPL-2.0), на основі [OpenWrt](https://openwrt.org).
 - SSH і бекап: [openwrt-xiaomi/xmir-patcher](https://github.com/openwrt-xiaomi/xmir-patcher).
-- Цей репозиторій (інструкція, `flash_openwrt.py`, `netwd`): [MIT](LICENSE). Без жодних гарантій.
+- Цей репозиторій (інструкція, скрипти, `netwd`): [MIT](LICENSE). Без жодних гарантій.
+- Образи в `firmware/` це файли релізу порту під GPL-2.0; посилання на вихідний код у [firmware/README.md](firmware/README.md).
 
 ## 14. Підтримати автора
 
