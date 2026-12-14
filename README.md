@@ -27,6 +27,9 @@ and adds what we ran into on a second unit, plus two tools:
 >   A 3.3 V adapter can damage the SoC.
 > - Run the new firmware for a few days before you rely on it.
 
+> 🆕 **Extra, UNTESTED:** [`ra82/`](ra82/) has images, a flashing script and a guide prepared in advance for the Xiaomi Mesh System AX3000 (**RA82**). Not flashed by us yet.
+
+
 ## Contents
 
 1. [What you need](#1-what-you-need)
