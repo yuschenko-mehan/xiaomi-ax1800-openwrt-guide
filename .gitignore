@@ -4,3 +4,4 @@ backups/
 nvram_show.txt
 # router backups (mtd*.bin) must never be committed
 mtd*.bin
+ra82-backup*/
